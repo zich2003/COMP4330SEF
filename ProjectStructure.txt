@@ -1,0 +1,36 @@
+paper_repo_name/
+├── configs/                     # 消融实验 & 对应论文 Table 的配置文件
+│   ├── base.yaml
+│   ├── exp_table1_baseline.yaml # 对应论文 Table 1 的 Baseline
+│   └── exp_table1_proposed.yaml # 对应论文提出方法
+│
+├── data/                        # 数据集存放处（通常放 README 说明或软链接）
+│   ├── dataset_a -> /path/to/real_data  # 软链接（指向本地实际数据集）
+│   └── README.md                # 数据集下载与结构摆放说明
+│
+├── models/                      # 核心网络结构（论文提出的 Method）
+│   ├── __init__.py
+│   ├── backbone.py              # 特征提取网络（如 ResNet, ViT）
+│   ├── proposed_module.py       # 论文核心创新点模块（如新型 Attention/Loss）
+│   └── full_network.py          # 整体组装模型
+│
+├── utils/                       # 辅助工具函数
+│   ├── __init__.py
+│   ├── metrics.py               # 论文中报告的评估指标计算 (mIoU, PSNR, Acc等)
+│   ├── logger.py                # 日志记录 (WandB / TensorBoard)
+│   └── misc.py                  # 随机种子固定、多 GPU 初始化等
+│
+├── scripts/                     # 一键复现 Shell 脚本（极度重要！）
+│   ├── train_baseline.sh        # 复现 Baseline 的命令
+│   ├── train_proposed.sh        # 复现论文主实验结果的命令
+│   └── eval.sh                  # 测试集评估脚本
+│
+├── checkpoints/                 # 预训练权重/模型权重下载说明
+│   └── README.md                # 给出 Google Drive / OneDrive 权重下载链接
+│
+├── train.py                     # 训练主入口
+├── test.py / eval.py            # 测试/评估主入口
+│
+├── requirements.txt             # 依赖环境（或 environment.yml）
+├── LICENSE                      # 开源协议（常见 MIT 或 Apache 2.0）
+└── README.md                    # 论文入口（包含论文 PDF 链接、引用格式、复现命令）

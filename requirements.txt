@@ -1,0 +1,2 @@
+easydict==1.13
+PyYAML==6.0.3
