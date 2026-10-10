@@ -1,0 +1,32 @@
+data_loaders:
+  name: 'chest_xray'
+  batch_size: 64
+  num_workers: 2
+
+model:
+  name: "convnext"
+  model_cfg:
+    stochastic_depth_prob: 0.05
+    num_classes: 1
+
+optimizer:
+  name: "AdamW"
+  backbone_lr: 0.0001
+  params:
+    lr: 0.001
+    weight_decay: 0.01
+
+criterion:
+  name: "BCEWithLogitsLoss"
+
+scheduler:
+  name: "CosineAnnealingLR"
+  params: 
+    T_max: 20                
+    eta_min: 0.000001       
+
+trainer:
+  name: 'fully_supervised_trainer'
+  params:
+    epochs: 20
+    save_dir: "./checkpoints/"
