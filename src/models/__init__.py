@@ -1,0 +1,18 @@
+from .convnext import ConVNeXt
+import copy
+
+def build_model(cfg:dict):
+    cfg = copy.deepcopy(cfg)
+    
+    model_name = cfg.get('name')
+    model_config = cfg.get('model_cfg')
+    
+    match model_name:
+        
+        case 'convnext':
+            return ConVNeXt(**model_config)
+        
+        case _:
+            raise ValueError(
+                f'Unsupport Model: {model_name}'
+            )

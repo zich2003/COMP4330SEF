@@ -1,0 +1,25 @@
+Project/
+├── checkpoints/            # 训练模型权重与 Checkpoint 保存目录
+├── config/                 # 配置文件目录 (如 YAML, JSON, INI)
+├── data/                   # 数据集存放目录 (原始数据与预处理数据)
+├── scripts/                # 自动化脚本目录 (如数据下载、预处理 Shell 脚本)
+├── src/                    # 核心源代码目录
+│   ├── data_loaders/       # 数据加载与 PyTorch Dataset/DataLoader 类定义
+│   ├── losses/             # 自定义损失函数 (Loss Functions)
+│   ├── models/             # 神经网络模型结构定义 (Model Architectures)
+│   ├── utils/              # 通用辅助工具与函数 (如指标计算、图像处理)
+│   └── main.py             # 主逻辑控制入口脚本
+├── .gitignore              # Git 版本控制忽略文件配置
+├── eval.py                 # 模型评估/测试/推理入口脚本
+├── LICENSE                 # 开源许可协议文件
+├── project_structure.txt   # 项目目录结构说明文件
+├── pyproject.toml          # Python 项目打包与构建配置文件
+├── read_configs.py         # 配置读取与解析脚本
+├── README.md               # 项目自述文档 (项目说明、运行指引)
+├── requirements.txt        # 项目依赖包列表
+└── train.py                # 模型训练主入口脚本
+
+
+# 注意： 
+- 千万千万不要动 .gitignore 文件，否则 10GB 的数据集会随着代码一起上传到 GitHub 上（GitHub 单文件限制 100MB，超量会导致推送失败）。
+- 如果遇到 ModuleNotFoundError，请在项目根目录终端运行 `pip install -e .` 并在编辑器/Notebook 中重启内核或终端。(不要移除pyproject.toml 否则pip install -e 会报错)

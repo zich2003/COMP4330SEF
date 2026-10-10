@@ -1,0 +1,2 @@
+import easydict as edict
+
