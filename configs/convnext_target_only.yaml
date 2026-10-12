@@ -22,11 +22,11 @@ criterion:
 scheduler:
   name: "CosineAnnealingLR"
   params: 
-    T_max: 20                
+    T_max: 5                
     eta_min: 0.000001       
 
 trainer:
   name: 'fully_supervised_trainer'
   params:
-    epochs: 20
+    epochs: 5
     save_dir: "./checkpoints/"

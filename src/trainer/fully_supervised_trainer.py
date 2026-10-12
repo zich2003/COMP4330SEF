@@ -2,11 +2,12 @@ import sys
 import os
 
 from torch_geometric.loader import DataLoader
-
+from torch.amp.grad_scaler import GradScaler
 
 import torch
 import numpy as np
 from sklearn.metrics import roc_auc_score
+import copy
 
 class FullySupervisedTrainer:
     def __init__(self,model, optimizer, criterion, scheduler, device = None):
@@ -20,6 +21,8 @@ class FullySupervisedTrainer:
         self.criterion = criterion.to(self.device)
         self.optimizer = optimizer
         self.scheduler = scheduler
+        
+        self.grad_scaler = GradScaler(self.device)
         
     def train_one_epoch(self, dataloader: DataLoader) -> dict:
         self.model.train()
@@ -36,12 +39,14 @@ class FullySupervisedTrainer:
 
             self.optimizer.zero_grad()
             
-            _ , logits = self.model(images)
-            logits = logits.squeeze(-1)
-            loss = self.criterion(logits, labels)
+            with torch.autocast(device_type=self.device.type, dtype=torch.float16,enabled=True):
+                _ , logits = self.model(images)
+                logits = logits.squeeze(-1)
+                loss = self.criterion(logits, labels)
             
-            loss.backward()
-            self.optimizer.step()
+            self.grad_scaler.scale(loss).backward()
+            self.grad_scaler.step(self.optimizer)
+            self.grad_scaler.update()
             
             total_loss += loss.item()
             
@@ -75,9 +80,12 @@ class FullySupervisedTrainer:
             images = images.to(self.device)
             labels = labels.to(self.device).float()
             
-            _, logits = self.model(images) 
-            logits = logits.squeeze(-1)
-            
+            with torch.no_grad():
+                
+                with torch.amp.autocast(self.device.type):         
+                    _, logits = self.model(images) 
+                    logits = logits.squeeze(-1)
+                
             loss = self.criterion(logits, labels)
             
             total_loss += loss.item()
@@ -99,8 +107,13 @@ class FullySupervisedTrainer:
         }
     
     def fit(self, data_loaders: dict, cfg: dict):
-        num_epochs = cfg.get('num_epochs', 30)
-
+        
+        num_epochs = cfg.get('num_epochs', 5)
+        
+        best_model_weight = copy.deepcopy(self.model.state_dict())
+        best_auc = 0.0
+        patient = 5
+        
         print('=' * 20 + ' CHECK CONFIG ' + '=' * 20)
         print(f"Device:       {self.device}")
         print(f"Model:        {self.model.__class__.__name__}")
@@ -125,13 +138,34 @@ class FullySupervisedTrainer:
 
             train_auc = train_metrics.get("roc_auc", np.nan)
             val_auc = val_metrics.get("roc_auc", np.nan)
-    
+
+            if val_auc > best_auc:
+                best_model_weight = copy.deepcopy(self.model.state_dict())
+                best_auc = val_auc
+                patient = 5
+            else:
+                patient -= 1
+            
+            if patient == 0:
+                print(
+                    f"Early stopping triggered at epoch {epoch}. Best Val AUC: {best_auc:.4f}"
+                )
+                break
 
             print(
                 f"Epoch {epoch:02d}/{num_epochs:02d} | "
                 f"Train Loss {train_metrics['avg_loss']:.4f} | Val Loss {val_metrics['avg_loss']:.4f} | "
                 f"ROC-AUC: Train: {train_auc:.4f} | Val: {val_auc:.4f} | "
             )
+        
+        saved_path = cfg.get('save_dir')
+        print( f"Best ROC-AUC: {best_auc}")
+        self.model.load_state_dict(best_model_weight)
+        os.makedirs(saved_path, exist_ok=True)
+        
+        torch.save(best_model_weight, os.path.join(saved_path, f'{self.model.__class__.__name__}_tu_bound.pth'))
+        print(f'Model weights has saved to {saved_path}')
+        print('Training Complete')
             
                 
           
