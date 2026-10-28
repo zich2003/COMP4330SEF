@@ -1,4 +1,0 @@
-chest_xray:
-  name: 'chest_xray'
-  root_dir: './data/chest_xray'
-  random_seed: 42

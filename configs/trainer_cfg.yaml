@@ -1,0 +1,4 @@
+Fully_Supervised_Trainer:
+  name: 'fully_supervised_trainer'
+  params:
+    save_dir: "./checkpoints/output_weights"

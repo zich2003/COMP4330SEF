@@ -1,0 +1,37 @@
+chest_xray:
+  name: 'chest_xray'
+  root_dir: './data/chest_xray'
+  task_names:
+    - Pneumonia
+  random_seed: 42
+
+
+chexpert:
+  name: 'chexpert'
+  root_dir: './data/CheXpert-v1.0-small'
+  subset: true
+  task_names: 
+    - No Finding
+    - Enlarged Cardiomediastinum
+    - Cardiomegaly
+    - Lung Opacity
+    - Lung Lesion
+    - Edema
+    - Consolidation
+    - Pneumonia
+    - Atelectasis
+    - Pneumothorax
+    - Pleural Effusion
+    - Pleural Other
+    - Fracture
+
+  random_seed: 42
+
+chexpert_pneumonia:
+  name: 'chexpert_pneumonia'
+  root_dir: './data/CheXpert-v1.0-small'
+  # subset: true
+  task_names: 
+    - Pneumonia
+
+  random_seed: 42
