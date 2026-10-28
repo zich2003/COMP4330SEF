@@ -2,48 +2,44 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
 class MaskedBCEWithLogitsLoss(nn.Module):
-    """
-    Masked Binary Cross-Entropy with Logits Loss.
-    Designed for multi-label molecular toxicity prediction tasks (e.g., Tox21)
-    containing missing labels represented as NaN values.
-    """
-    
-    def __init__(self, reduction: str = 'mean', pos_weight: list = None):
+    def __init__(self, pos_weight=None, **kwargs):
         super().__init__()
-        self.reduction = reduction
         
         if pos_weight is not None:
+            print('POS_WEIGHT found...')
             if not isinstance(pos_weight, torch.Tensor):
                 pos_weight = torch.tensor(pos_weight, dtype=torch.float)
-                
+
+            if pos_weight.numel() == 1:
+                pos_weight = pos_weight.view(-1)[0]  # 取出标量值
+            
             self.register_buffer('pos_weight', pos_weight)
         else:
             self.pos_weight = None
 
-    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
-        """
-        Forward pass for computing the masked binary cross-entropy loss.
-        """
+    def forward(self, logits, labels, mask=None):
 
-        mask = ~torch.isnan(targets)
+        logits = logits.view(-1)
+        labels = labels.view(-1)
         
-        targets_clean = torch.nan_to_num(targets, nan=0.0)
+        pw = getattr(self, 'pos_weight', None)
         
         loss_matrix = F.binary_cross_entropy_with_logits(
             logits, 
-            targets_clean, 
-            pos_weight=self.pos_weight, 
+            labels, 
+            pos_weight=pw, 
             reduction='none'
         )
         
-        masked_loss = loss_matrix * mask.float()
-        
 
-        if self.reduction == 'mean':
-            return masked_loss.sum() / mask.sum().clamp(min=1.0)
+        if mask is not None:
+            mask = mask.view(-1)
+            loss_matrix = loss_matrix * mask
+            return loss_matrix.sum() / (mask.sum() + 1e-8)
         
-        elif self.reduction == 'sum':
-            return masked_loss.sum()
-        else:
-            return masked_loss
+        return loss_matrix.mean()

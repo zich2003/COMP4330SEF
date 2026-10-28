@@ -1,4 +1,7 @@
 from .split_chest import split_chest
+from .split_chexpert import split_chexpert
+from .split_pneumonia import split_pneumonia
+
 import yaml
 import copy
 
@@ -8,7 +11,13 @@ def split_dataset(cfg:dict):
     
     match dataset_name:
         case 'chest_xray':
-            return split_chest(root_dir = cfg.get('root_dir'), random_seed=cfg.get('random_seed'))
+            return split_chest(cfg=cfg)
+        
+        case 'chexpert':
+            return split_chexpert(cfg=cfg)
+        
+        case 'chexpert_pneumonia':
+            return split_pneumonia(cfg=cfg)
         
         case _:
             raise ValueError(
