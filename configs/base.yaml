@@ -1,5 +1,7 @@
+save_dir: "./checkpoints/output_weights"
+
 data_loaders:
-  name: 
+  name: {}
   batch_size: 64
   num_workers: 2
 

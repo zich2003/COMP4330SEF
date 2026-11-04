@@ -27,7 +27,7 @@ def split_chest(cfg):
                 label = 1 if task_name == 'PNEUMONIA' else 0
                 
                 set_data.append({
-                    'Local_Path': sample,
+                    'Local_Path': f'{subset}/{task_name}/{sample}',
                     'patient_id': sample.split(sep='-')[1],
                     'Pneumonia': label
                 })
@@ -36,22 +36,21 @@ def split_chest(cfg):
     
     complete_data = pd.concat([set_dict[subset] for subset in sample_set], ignore_index=True)
     
-    patient_ids = np.array(complete_data['patient_id'])
-    unique_ids = np.unique(patient_ids)
+    unique_ids = complete_data['patient_id'].unique()
     
     np.random.seed(random_seed)
     np.random.shuffle(unique_ids)
     
-    total_patients = len(patient_ids)
+    total_patients = len(unique_ids)
     
-    train_split_idx = int(total_patients * 0.8)
+    train_split_idx = int(total_patients* 0.8)
     val_split_idx = int(total_patients * 0.9)
-    test_patients = patient_ids[val_split_idx:]
+    test_patients = unique_ids[val_split_idx:]
     
      
-    train_patients = patient_ids[:train_split_idx]
-    val_patients = patient_ids[train_split_idx:val_split_idx]
-    test_patients = patient_ids[val_split_idx:]
+    train_patients = unique_ids[:train_split_idx]
+    val_patients = unique_ids[train_split_idx:val_split_idx]
+    test_patients = unique_ids[val_split_idx:]
     
     complete_data.loc[complete_data['patient_id'].isin(train_patients), 'split'] = 'train'
     complete_data.loc[complete_data['patient_id'].isin(val_patients), 'split'] = 'val'

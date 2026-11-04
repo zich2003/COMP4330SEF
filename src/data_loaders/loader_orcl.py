@@ -29,7 +29,7 @@ transforms = {
 }
 
 
-def load(cfg: dict):
+def loader_orcl(cfg: dict):
     cfg = copy.deepcopy(cfg)
 
     batch_size = cfg.get('batch_size', 64)

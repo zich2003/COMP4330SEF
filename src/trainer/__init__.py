@@ -1,21 +1,25 @@
 
-from .fully_supervised_trainer import FullySupervisedTrainer
+from .trainer_orcl import OracleTrainer
 
 
 def build_trainer(model, criterion, optimizer, scheduler, cfg):
     """
     根据配置文件动态构建并实例化 Trainer 对象
     """
-    name = cfg.get('name', 'FullySupervisedTrainer')
+    name = cfg.get('name', 'oracle')
 
     match name:
-        case 'fully_supervised_trainer':
+        case 'oracle':
             
-            return FullySupervisedTrainer(
+            return OracleTrainer(
                 model=model,
                 criterion=criterion,
                 scheduler = scheduler,
                 optimizer=optimizer,
             )
+        
+        case 'adversial':
+            pass
+        
         case _:
-            raise ValueError(f'Unsupported Trainer in src.trainer: {name}')
+            raise ValueError(f'Unsupported Trainer: {name}')

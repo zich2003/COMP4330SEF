@@ -35,3 +35,13 @@ chexpert_pneumonia:
     - Pneumonia
 
   random_seed: 42
+
+adv:
+  name: 'adv'
+  root_dir: 
+    - './data/CheXpert-v1.0-small'
+    - './data/chest_xray'
+  task_names:
+    - Pneumonia
+    
+  random_seed: 42
