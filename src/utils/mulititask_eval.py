@@ -123,3 +123,27 @@ def compute_multi_roc_task_auc(
     return _per_task_metric(
         logits, targets, roc_auc_score, "ROC-AUC", task_names
     )
+
+def eval_metrics(y_true, y_pred, task_names=None):
+  
+    y_true = np.array(y_true, dtype=float)
+    y_pred = np.array(y_pred, dtype=float)
+
+    if task_names is not None and len(task_names) > 1:
+        return compute_multi_roc_task_auc(y_pred, y_true, task_names=task_names)
+
+    else:
+
+        valid_mask = ~np.isnan(y_true) & (y_true != -1)
+        y_true_clean = y_true[valid_mask].astype(int)
+        y_pred_clean = y_pred[valid_mask]
+
+        if len(np.unique(y_true_clean)) < 2:
+            return 0.0
+
+        try:
+            return roc_auc_score(y_true_clean, y_pred_clean)
+        
+        except ValueError:
+            return 0.0
+  

@@ -1,44 +1,17 @@
-import sys
 import os
 
 from torch_geometric.loader import DataLoader
-from torch.amp.grad_scaler import GradScaler
 
 import torch
 import numpy as np
-from sklearn.metrics import roc_auc_score
+
 import copy
-from utils.mulititask_eval import compute_multi_roc_task_auc
+from utils.mulititask_eval import eval_metrics
 from typing import List, Optional
 
 import numpy as np
-from sklearn.metrics import roc_auc_score
 
-
-def eval_metrics(y_true, y_pred, task_names=None):
-  
-    y_true = np.array(y_true, dtype=float)
-    y_pred = np.array(y_pred, dtype=float)
-
-    if task_names is not None and len(task_names) > 1:
-        return compute_multi_roc_task_auc(y_pred, y_true, task_names=task_names)
-
-    else:
-
-        valid_mask = ~np.isnan(y_true) & (y_true != -1)
-        y_true_clean = y_true[valid_mask].astype(int)
-        y_pred_clean = y_pred[valid_mask]
-
-        if len(np.unique(y_true_clean)) < 2:
-            return 0.0
-
-        try:
-            return roc_auc_score(y_true_clean, y_pred_clean)
-        
-        except ValueError:
-            return 0.0
-  
-class FullySupervisedTrainer:
+class OracleTrainer:
     def __init__(self, model, optimizer, criterion, scheduler, device = None):
         
         if device is None:
@@ -52,7 +25,13 @@ class FullySupervisedTrainer:
         self.optimizer = optimizer
         self.scheduler = scheduler
         
-        self.grad_scaler = GradScaler(self.device)
+        self.use_bf16 = (
+            self.device.type == "cuda"
+            and torch.cuda.is_bf16_supported()
+        )
+        
+        print(f'Is BF16 available: {self.use_bf16}')
+        # self.grad_scaler = GradScaler(self.device)
         
     def train_one_epoch(self, dataloader: DataLoader, task_names: Optional[List[str]] = None) -> dict:
         self.model.train()
@@ -67,23 +46,22 @@ class FullySupervisedTrainer:
 
             self.optimizer.zero_grad()
             
-            with torch.autocast(device_type=self.device.type, dtype=torch.float16, enabled=True):
+            with torch.autocast(device_type=self.device.type, dtype=torch.bfloat16, enabled=self.use_bf16):
                 
                 _, logits = self.model(images)
                 
                 if logits.shape[-1] == 1 and labels.ndim == 1:
                     logits = logits.squeeze(-1)
                     
-                loss = self.criterion(logits, labels)
+                loss = self.criterion(logits.float(), labels.float())
             
-            self.grad_scaler.scale(loss).backward()
-            self.grad_scaler.step(self.optimizer)
-            self.grad_scaler.update()
+            loss.backward()
+            self.optimizer.step()
             
             total_loss += loss.item()
             
             probs = torch.sigmoid(logits)
-            task_preds.append(probs.detach().cpu())
+            task_preds.append(probs.detach().float().cpu())
             task_labels.append(labels.cpu())
             
         all_preds = torch.cat(task_preds, dim=0).numpy()
@@ -106,49 +84,70 @@ class FullySupervisedTrainer:
         }
         
     @torch.inference_mode()
-    def validate(self, dataloader: DataLoader, task_names: Optional[List[str]] = None):
-        total_loss = 0.0
+    def validate(
+        self,
+        dataloader: DataLoader,
+        task_names: Optional[List[str]] = None
+    ):
         self.model.eval()
-        
+
+        total_loss = 0.0
         task_preds = []
         task_labels = []
-                
+
         for images, labels in dataloader:
+
             images = images.to(self.device)
             labels = labels.to(self.device).float()
-            
-            with torch.no_grad():
-                
-                with torch.amp.autocast(self.device.type):        
-                    _, logits = self.model(images) 
-                    
-                    if logits.shape[-1] == 1 and labels.ndim == 1:
-                        logits = logits.squeeze(-1)
-                
+
+            # Mixed Precision Forward
+            with torch.autocast(
+                device_type=self.device.type,
+                dtype=torch.bfloat16,
+                enabled=self.use_bf16
+            ):
+                _, logits = self.model(images)
+
+                if logits.shape[-1] == 1 and labels.ndim == 1:
+                    logits = logits.squeeze(-1)
+
+            # FP32 Loss Calculation
+            logits = logits.float()
             loss = self.criterion(logits, labels)
+
+            if not torch.isfinite(loss):
+                raise RuntimeError("Validation loss contains NaN/Inf.")
+
             total_loss += loss.item()
 
+            # Collect predictions in FP32
             probs = torch.sigmoid(logits)
-            task_preds.append(probs.detach().cpu())
+
+            task_preds.append(probs.cpu())
             task_labels.append(labels.cpu())
-        
+
+        # Convert to NumPy
         val_logits = torch.cat(task_preds, dim=0).numpy()
         val_labels = torch.cat(task_labels, dim=0).numpy()
-        
-        val_score = eval_metrics(val_labels, val_logits, task_names=task_names)
-        
+
+        val_score = eval_metrics(
+            val_labels,
+            val_logits,
+            task_names=task_names
+        )
+
         if isinstance(val_score, dict):
             val_auc = np.nanmean(list(val_score.values()))
         else:
             val_auc = val_score
-        
+
         avg_loss = total_loss / len(dataloader)
-        
+
         return {
             'avg_loss': avg_loss,
             'roc_auc': val_auc
         }
-    
+        
     def fit(self, data_loaders: dict, cfg: dict):
         num_epochs = cfg.get('num_epochs', 5)
         task_names = cfg.get('task_names', None)
@@ -217,7 +216,8 @@ class FullySupervisedTrainer:
         self.model.load_state_dict(best_model_weight)
         os.makedirs(saved_path, exist_ok=True)
         
-        save_file_path = os.path.join(saved_path, f'{self.model.__class__.__name__}_tu_bound.pth')
+        expt = cfg.get('expt_name')
+        save_file_path = os.path.join(saved_path, f'{self.model.__class__.__name__}_{expt}.pth')
         torch.save(best_model_weight, save_file_path)
         print(f'Model weights has saved to {save_file_path}')
         print('Training Complete')

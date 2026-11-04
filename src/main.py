@@ -15,6 +15,7 @@ from datasets import split_dataset
 import argparse
 
 import torch
+import ast
 
 def FullySupervisedTargetDomainExperiment(cfg):
     
@@ -51,11 +52,14 @@ def getParse():
     parser.add_argument('--pretrained_path', default = None, type=str, help = 'Pretrained Model Weight')
     
     parser.add_argument('--critersion', default = 'BCEWithLogitsLoss', type=str, help = 'Loss Function')
-    parser.add_argument('--trainer', default = 'Fully_Supervised_Trainer', type=str, help = 'Loss Function')
     
-    parser.add_argument('--epochs', default=30, type=int, help = 'Trainer Epochs')
+    parser.add_argument('--pos-weights', nargs='+', type=float, required=True)
+    parser.add_argument('--trainer', default = 'oracle', type=str, help = 'Trianer')
+    
+    parser.add_argument('--epochs', default=5, type=int, help = 'Trainer Epochs')
     parser.add_argument('--num_classes', default = 1, type=int, help = 'Numbers of classes')
         
+    parser.add_argument('--expt', default = 'sur_oracle', type= str, help = 'Experiment Name')
     
     return parser.parse_args()
 
@@ -90,13 +94,18 @@ def main():
     cfg['model']['model_cfg']['num_classes'] = args.num_classes
     
     cfg['critersion'] = cfg_critersion.get(args.critersion)
+    cfg['critersion']['params']['pos_weights'] = args.pos_weights
+    
     cfg['trainer'] = cfg_trainer.get(args.trainer)
     
     cfg['trainer']['params']['task_names'] = cfg['dataset']['task_names']
-    cfg['trainer']['params']['epochs'] = args.epochs
+    cfg['trainer']['params']['num_epochs'] = args.epochs
     cfg['trainer']['params']['pretrained_path'] = args.pretrained_path
     
-    cfg['scheduler']['params']['T_max'] = cfg['trainer']['params']['epochs']
+    cfg['scheduler']['params']['T_max'] = cfg['trainer']['params']['num_epochs']
+    
+    cfg['trainer']['params']['expt_name'] = args.expt
+    cfg['trainer']['params']['save_dir'] = cfg['save_dir']
 
     print(cfg)
     return FullySupervisedTargetDomainExperiment(cfg=cfg)

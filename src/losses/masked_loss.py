@@ -2,44 +2,47 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
 
 class MaskedBCEWithLogitsLoss(nn.Module):
-    def __init__(self, pos_weight=None, **kwargs):
-        super().__init__()
-        
-        if pos_weight is not None:
-            print('POS_WEIGHT found...')
-            if not isinstance(pos_weight, torch.Tensor):
-                pos_weight = torch.tensor(pos_weight, dtype=torch.float)
 
-            if pos_weight.numel() == 1:
-                pos_weight = pos_weight.view(-1)[0]  # 取出标量值
-            
-            self.register_buffer('pos_weight', pos_weight)
-        else:
-            self.pos_weight = None
+    def __init__(self, pos_weights=None):
+        super().__init__()
+
+        if pos_weights is not None:
+            pos_weights = torch.as_tensor(
+                pos_weights, dtype=torch.float32
+            )
+
+        self.register_buffer("pos_weights", pos_weights)
 
     def forward(self, logits, labels, mask=None):
 
-        logits = logits.view(-1)
-        labels = labels.view(-1)
-        
-        pw = getattr(self, 'pos_weight', None)
-        
-        loss_matrix = F.binary_cross_entropy_with_logits(
-            logits, 
-            labels, 
-            pos_weight=pw, 
-            reduction='none'
-        )
-        
+        logits = logits.float()
+        labels = labels.to(device=logits.device, dtype=torch.float32)
+
+        # Automatically ignore NaN and -1
+        valid_mask = torch.isfinite(labels) & (labels != -1)
 
         if mask is not None:
-            mask = mask.view(-1)
-            loss_matrix = loss_matrix * mask
-            return loss_matrix.sum() / (mask.sum() + 1e-8)
-        
-        return loss_matrix.mean()
+            valid_mask &= mask.to(logits.device).bool()
+
+        if not valid_mask.any():
+            return logits[valid_mask].sum()
+
+        # Replace invalid values before BCE
+        safe_logits = torch.where(
+            valid_mask, logits, torch.zeros_like(logits)
+        )
+
+        safe_labels = torch.where(
+            valid_mask, labels, torch.zeros_like(labels)
+        )
+
+        loss_matrix = F.binary_cross_entropy_with_logits(
+            safe_logits,
+            safe_labels,
+            pos_weight=self.pos_weights,
+            reduction="none"
+        )
+
+        return loss_matrix.masked_select(valid_mask).mean()

@@ -1,4 +1,4 @@
-from .dataloader import load
+from .loader_orcl import loader_orcl
 import copy
 
 def build_dataloaders(cfg):
@@ -10,7 +10,11 @@ def build_dataloaders(cfg):
     dataset_name = cfg.get('name')
     
     if dataset_name in supported_dataset:
-        return load(cfg)
+        return loader_orcl(cfg)
+    
+    elif dataset_name == 'adv':
+        pass
+    
     else:
         raise ValueError(
             f'Unsupport dataset {dataset_name}'

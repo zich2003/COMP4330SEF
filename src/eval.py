@@ -15,7 +15,7 @@ import numpy as np
 from sklearn.metrics import roc_auc_score, classification_report
 
 import os
-
+import pandas as pd
 
 def eval_metrics(y_true, y_pred):
     if hasattr(y_true, 'detach'):
@@ -61,6 +61,7 @@ def run_evaluate(cfg):
         state_dict = torch.load(pretrained_path, map_location=device)
         model.load_state_dict(state_dict)
         print(f'Successfully loaded model weights from {pretrained_path}')
+        
     else:
         print(
             f'⚠️ Warning: Checkpoint not found at {pretrained_path}, using random weights.'
@@ -72,11 +73,13 @@ def run_evaluate(cfg):
     all_targets = []
     all_preds = []
     
+    
     threshold = 0.3
     
     print('Starting evaluation on test set...')
 
     with torch.inference_mode():
+        
         for images, labels in test_loader:
             images = images.to(device)
             labels = labels.to(device).float()
@@ -97,12 +100,12 @@ def run_evaluate(cfg):
     
     val_probs = torch.cat(all_probs, dim=0).numpy()
     val_targets = torch.cat(all_targets, dim=0).numpy()
-
     val_preds = np.array(all_preds)
     
     test_auc = eval_metrics(val_targets, val_probs)
     cls_rp = classification_report(val_targets, val_preds, target_names=cfg.get('task_names'))
     
+     
     print(f'=============================================')
     print(f' Test Evaluation Result | ROC-AUC: {test_auc:.4f}')
     print(f'=============================================')
@@ -111,7 +114,21 @@ def run_evaluate(cfg):
     print(f' Test Evaluation Result | Classification Report')
     print(cls_rp)
     print(f'=============================================')
-
+    
+    result_df = {
+        'prob': val_probs,
+        'labels': val_targets
+    }
+    
+    df = pd.DataFrame(result_df)
+    output_dir = './checkpoints/eval_results'
+    f_name = cfg.get('experiment_name')
+    
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+    
+    df.to_csv(f'{output_dir}/{f_name}.csv')
+    
     return test_auc
 
 
@@ -121,14 +138,18 @@ def getParse():
   )
 
   parser.add_argument(
-      '--dataset', default='chest_xray', type=str, help='Dataset Name'
+        '--dataset', default='chest_xray', type=str, help='Dataset Name'
   )
   parser.add_argument(
-      '--model', default='convnext', type=str, help='Model Name'
+        '--model', default='convnext', type=str, help='Model Name'
   )
   parser.add_argument(
-      '--pretrained_path', default=None, type=str, help='Pretrained Model Weight'
+        '--pretrained_path', default=None, type=str, help='Pretrained Model Weight'
   )
+  
+  parser.add_argument(
+        '--experiment_name', default=None, type=str, help='Experiment Name'
+    )
 
   return parser.parse_args()
 
@@ -152,10 +173,13 @@ def main():
     cfg['data_loaders']['root_dir'] = cfg['dataset']['root_dir']
     cfg['data_loaders']['task_names'] = cfg['dataset']['task_names']
 
+   
+    cfg['task_names'] = ['Normal', 'Pneumonia']
+    
     cfg['model'] = cfg_model.get(args.model)
     cfg['pretrained_path'] = args.pretrained_path
-    cfg['task_names'] = ['Normal', 'Pneumonia']
-
+    cfg['experiment_name'] = args.experiment_name
+    
     return run_evaluate(cfg=cfg)
 
 

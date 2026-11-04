@@ -3,6 +3,4 @@ BCEWithLogitsLoss:
 
 MaskedBCEWithLogitsLoss:
   name: "MaskedBCEWithLogitsLoss"
-  params:
-    pos_weight:
-      - 0.35
+  params: {}
