@@ -11,8 +11,6 @@ python src/main.py \
     --expt 'tgt_only' \
     --pos-weights 0.34
 
-
-
 python src/main.py \
     --dataset 'chexpert' \
     --model 'convnext' \
@@ -22,7 +20,6 @@ python src/main.py \
     --epochs 5 \
     --num_classes 13 \
     --expt 'sur_only_pretrained'
-
 
 set -e
 echo "===> Runing Convnext Source Only Experiment... <==="
