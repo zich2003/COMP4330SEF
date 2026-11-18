@@ -38,9 +38,11 @@ chexpert_pneumonia:
 
 adv:
   name: 'adv'
+  
   root_dir: 
-    - './data/CheXpert-v1.0-small'
-    - './data/chest_xray'
+    sur_root: './data/CheXpert-v1.0-small'
+    tgt_root: './data/chest_xray'
+
   task_names:
     - Pneumonia
     

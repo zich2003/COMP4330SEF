@@ -7,6 +7,11 @@ convnext:
 
 resnet:
   name: "resnet"
+  model_cfg:
+    num_classes: 1
+
+densenet:
+  name: "densenet"
 
   model_cfg:
     num_classes: 1

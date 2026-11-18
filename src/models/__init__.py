@@ -1,5 +1,6 @@
 from .convnext import ConVNeXt
 from .resnet import ResNet
+from .densenet import DenseNet
 
 import copy
 
@@ -16,6 +17,9 @@ def build_model(cfg:dict):
         
         case 'resnet':
             return ResNet(**model_config)
+        
+        case 'densenet':
+            return DenseNet(**model_config)
         
         case _:
             raise ValueError(
