@@ -2,6 +2,6 @@ oracle:
   name: 'oracle'
   params: {}
 
-adversial:
-  name: 'adversial'
+bn:
+  name: 'bn'
   params: {}

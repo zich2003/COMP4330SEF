@@ -17,10 +17,10 @@ import argparse
 import torch
 import ast
 
-def FullySupervisedTargetDomainExperiment(cfg):
+def run_supervised(cfg):
     
     
-    split_dataset(cfg=cfg.get('dataset'))
+    # split_dataset(cfg=cfg.get('dataset'))
     
     data_loaders = build_dataloaders(cfg=cfg.get('data_loaders'))
     model = build_model(cfg=cfg.get('model'))
@@ -53,7 +53,7 @@ def getParse():
     
     parser.add_argument('--critersion', default = 'BCEWithLogitsLoss', type=str, help = 'Loss Function')
     
-    parser.add_argument('--pos-weights', nargs='+', type=float, required=True)
+    parser.add_argument('--pos-weights', nargs='+', type=float, required=False)
     parser.add_argument('--trainer', default = 'oracle', type=str, help = 'Trianer')
     
     parser.add_argument('--epochs', default=5, type=int, help = 'Trainer Epochs')
@@ -83,6 +83,7 @@ def main():
         cfg_trainer = edict(yaml.safe_load(cfg_trainer)).copy()
         
     cfg['dataset'] = cfg_dataset.get(args.dataset)
+
     
     cfg['data_loaders']['name'] = cfg['dataset']['name']
     cfg['data_loaders']['root_dir'] = cfg['dataset']['root_dir']
@@ -97,6 +98,7 @@ def main():
     cfg['critersion']['params']['pos_weights'] = args.pos_weights
     
     cfg['trainer'] = cfg_trainer.get(args.trainer)
+    print(cfg['trainer'])
     
     cfg['trainer']['params']['task_names'] = cfg['dataset']['task_names']
     cfg['trainer']['params']['num_epochs'] = args.epochs
@@ -107,8 +109,7 @@ def main():
     cfg['trainer']['params']['expt_name'] = args.expt
     cfg['trainer']['params']['save_dir'] = cfg['save_dir']
 
-    print(cfg)
-    return FullySupervisedTargetDomainExperiment(cfg=cfg)
+    return run_supervised(cfg=cfg)
 
 if __name__ == '__main__':
     main()

@@ -1,6 +1,6 @@
 
 from .trainer_orcl import OracleTrainer
-
+from .trainer_bn import BNTrainer
 
 def build_trainer(model, criterion, optimizer, scheduler, cfg):
     """
@@ -16,6 +16,11 @@ def build_trainer(model, criterion, optimizer, scheduler, cfg):
                 criterion=criterion,
                 scheduler = scheduler,
                 optimizer=optimizer,
+            )
+            
+        case 'bn':
+            return BNTrainer(
+                model=model
             )
         
         case 'adversial':

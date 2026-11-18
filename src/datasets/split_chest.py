@@ -10,7 +10,7 @@ def split_chest(cfg):
     task_names = ['NORMAL', 'PNEUMONIA']
     sample_set = ['train', 'test']
     
-    root_dir = cfg.get('root_dir', './data/chest_xray')
+    root_dir = cfg.get('root_dir')
     random_seed = cfg.get("random_seed", 42)
     
     set_dict = {}

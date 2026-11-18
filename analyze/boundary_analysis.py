@@ -5,12 +5,15 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # Load prediction results
+
+model = 'ResNet'
+
 files = {
-    "Oracle Target": "./checkpoints/eval_results/oracle_target_test.csv",
-    "Source-only Source": "./checkpoints/eval_results/source_only_source_test.csv",
-    "Source-only Target": "./checkpoints/eval_results/source_only_target_test.csv",
-    "Target-only Source": "./checkpoints/eval_results/target_only_source_test.csv"
-}
+    "Source-only Target": f"./checkpoints/{model}/analyze/source_only_target_test.csv",
+    "Source-only Source": f"./checkpoints/{model}/analyze/source_only_source_test.csv"
+} 
+
+
 
 data = {}
 
