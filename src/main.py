@@ -90,15 +90,17 @@ def main():
     cfg['data_loaders']['task_names'] = cfg['dataset']['task_names']
     cfg['data_loaders']['subset'] = True
     
-    cfg['model'] = cfg_model.get(args.model)
-    cfg['model'] = cfg_model.get(args.model)
-    cfg['model']['model_cfg']['num_classes'] = args.num_classes
+    print(cfg['data_loaders'])
+    
+    model: str = args.model or 'densenet'
+    
+    cfg['model'] = cfg_model.get(model.lower()) or {}
+    cfg['model']['model_cfg']['num_classes'] = args.num_classes or 1
     
     cfg['critersion'] = cfg_critersion.get(args.critersion)
     cfg['critersion']['params']['pos_weights'] = args.pos_weights
     
     cfg['trainer'] = cfg_trainer.get(args.trainer)
-    print(cfg['trainer'])
     
     cfg['trainer']['params']['task_names'] = cfg['dataset']['task_names']
     cfg['trainer']['params']['num_epochs'] = args.epochs

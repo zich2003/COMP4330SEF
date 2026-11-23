@@ -3,13 +3,14 @@ import numpy as np
 import torch
 from torch_geometric.loader import DataLoader
 from typing import List, Optional
-from losses.dlc_loss import DANNLoss
+from losses.dcls_loss import DANNLoss
+from models.d_classifier import DomainClassifier
 from utils.mulititask_eval import eval_metrics
 from sklearn.metrics import average_precision_score
 import os
 
 class ADVTrainer:
-    def __init__(self, model, d_classifier, optimizer, criterion, scheduler, device = None):
+    def __init__(self, model, optimizer, criterion, scheduler, device = None):
         
         if device is None:
             self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -19,10 +20,13 @@ class ADVTrainer:
         
     
         self.model = model.to(self.device)  
-        self.d_classifier = d_classifier
+        self.d_classifier = DomainClassifier(
+            input_dim=self.model.classifier.in_features
+        ).to(self.device)
            
         self.criterion = criterion.to(self.device)
         self.optimizer = optimizer
+        self.optimizer.param_groups[-1]["params"].extend(self.d_classifier.parameters())
         self.scheduler = scheduler
         
         self.use_bf16 = (
@@ -34,23 +38,27 @@ class ADVTrainer:
     
     def train_one_epoch(self, dataloader: DataLoader, prog) -> dict:
         
-        sur_train_loader = dataloader.get('sur_train')
-        tgt_train_loader = dataloader.get('tgt_train')
+        sur_train_loader = dataloader['sur'] 
+        tgt_train_loader = dataloader['tgt']
         
         self.model.train()
         self.d_classifier.train()
         
         total_loss = 0.0
+        running_domain_acc = 0.0
         sur_preds = []
         sur_labels = []
             
         source_iter = iter(sur_train_loader)
         target_iter = iter(tgt_train_loader)
         num_batches = min(len(sur_train_loader), len(tgt_train_loader))
+        if num_batches == 0:
+            raise ValueError("DANN training requires at least one batch from each domain.")
             
         current_alpha = 2.0 / (1.0 + np.exp(-10 * prog)) - 1.0
 
         for _ in range(num_batches):
+            
             
             src_imgs, src_labels = next(source_iter)
             tgt_imgs, _ = next(target_iter)
@@ -61,17 +69,19 @@ class ADVTrainer:
             src_features, src_logits = self.model(src_imgs)
             tgt_features, _ = self.model(tgt_imgs)
 
-            cls_loss = self.criterion_cls(src_logits, src_labels)
+            cls_loss = self.criterion(src_logits.reshape_as(src_labels), src_labels)
             domain_loss, domain_acc = DANNLoss(src_features, tgt_features, self.d_classifier, coeff=current_alpha)
             
             loss = cls_loss + domain_loss
             loss.backward()
             self.optimizer.step()
             
-            running_loss += loss.item()
+            total_loss += loss.item()
             running_domain_acc += domain_acc
+            sur_preds.extend(src_logits.detach().float().sigmoid().reshape(-1).cpu().tolist())
+            sur_labels.extend(src_labels.reshape(-1).cpu().tolist())
             
-        avg_loss = total_loss / len(dataloader)
+        avg_loss = total_loss / num_batches
         avg_dcls_acc = running_domain_acc / num_batches
         sur_train_score = eval_metrics(y_true = sur_labels, y_pred=sur_preds)
         
@@ -169,14 +179,21 @@ class ADVTrainer:
                 'ap': val_ap
             }
 
+            if domain == 'tgt':
+                positives = val_labels == 1
+                results[domain]['recall'] = (
+                    float(np.mean(val_probs[positives] >= 0.5))
+                    if positives.any() else float('nan')
+                )
+
         return results
     
     def fit(self, data_loaders: dict, cfg: dict):
 
-        num_epochs = cfg.get('num_epochs', 5)
+        num_epochs = cfg.get('num_epochs', 20)
         task_names = cfg.get('task_names', None)
         pretrained_path = cfg.get('pretrained_path')
-        patience = cfg.get('patience', 5)
+        patience = cfg.get('patience', 10)
 
         # --------------------------------------------------
         # Load Pretrained Weights
@@ -216,10 +233,6 @@ class ADVTrainer:
         best_model_weight = None
         counter = 0
 
-        # --------------------------------------------------
-        # Training Loop
-        # --------------------------------------------------
-
         print('=' * 20 + ' START TRAINING ' + '=' * 20)
 
         for epoch in range(1, num_epochs + 1):
@@ -227,7 +240,7 @@ class ADVTrainer:
             # Training
             train_metrics = self.train_one_epoch(
                 dataloader=data_loaders['train'],
-                task_names=task_names
+                prog=(epoch - 1) / max(num_epochs - 1, 1)
             )
 
             # Validation: Source + Target
@@ -246,10 +259,6 @@ class ADVTrainer:
             sur_ap = sur_metrics['ap']
             tgt_ap = tgt_metrics['ap']
 
-            # --------------------------------------------------
-            # Scheduler
-            # --------------------------------------------------
-
             if self.scheduler is not None:
 
                 if isinstance(
@@ -261,9 +270,6 @@ class ADVTrainer:
                 else:
                     self.scheduler.step()
 
-            # --------------------------------------------------
-            # Model Selection: Target AP
-            # --------------------------------------------------
 
             if np.isfinite(tgt_ap) and tgt_ap > best_ap:
 
@@ -287,9 +293,9 @@ class ADVTrainer:
                 f"Train Loss: {train_loss:.4f} | "
                 f"Sur AP: {sur_ap:.4f} | "
                 f"Tgt AP: {tgt_ap:.4f} | "
-                f"Tgt AUC: {tgt_metrics['roc_auc']:.4f}"
-                f''
-                f'Domain Classifier Acc: {dcls_acc}'
+                f"Tgt AUC: {tgt_metrics['roc_auc']:.4f} | "
+                f"Tgt Recall (0.5): {tgt_metrics['recall']:.4f} | "
+                f'Domain Classifier Acc: {dcls_acc:.4f}'
                 f"Alpha: {alpha:.4f}"
             )
 
@@ -302,10 +308,6 @@ class ADVTrainer:
                 )
 
                 break
-
-        # --------------------------------------------------
-        # Save Best Model
-        # --------------------------------------------------
 
         if best_model_weight is None:
             raise RuntimeError(

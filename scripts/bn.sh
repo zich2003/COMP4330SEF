@@ -1,8 +1,8 @@
 python src/main.py \
     --dataset 'adv' \
-    --model 'densenet' \
+    --model 'resnet' \
     --critersion 'MaskedBCEWithLogitsLoss' \
     --trainer 'bn' \
     --epochs 5 \
-    --expt 'tta_bn' \
-    --pretrained_path './checkpoints/DenseNet/weights/DenseNet_sur_only.pth'
+    --expt 'dann_tta_bn' \
+    --pretrained_path './checkpoints/ResNet/weights/ResNet_dann.pth'

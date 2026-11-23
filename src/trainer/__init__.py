@@ -1,7 +1,10 @@
 
 from .trainer_orcl import OracleTrainer
 from .trainer_bn import BNTrainer
+from .trainer_adv import ADVTrainer
+
 from .eata import EATATrainer
+from .tent import TENTTrainer
 
 def build_trainer(model, criterion, optimizer, scheduler, cfg):
     """
@@ -18,6 +21,15 @@ def build_trainer(model, criterion, optimizer, scheduler, cfg):
                 scheduler = scheduler,
                 optimizer=optimizer,
             )
+        
+        case 'adversial':
+                    
+            return ADVTrainer(
+                model=model,
+                criterion=criterion,
+                scheduler = scheduler,
+                optimizer=optimizer
+            )
             
         case 'bn':
             return BNTrainer(
@@ -28,11 +40,8 @@ def build_trainer(model, criterion, optimizer, scheduler, cfg):
             return EATATrainer(model=model)
 
         case 'tent':
-            from .tent import TENTTrainer
             return TENTTrainer(model=model)
 
-        case 'adversial':
-            pass
         
         case _:
             raise ValueError(f'Unsupported Trainer: {name}')

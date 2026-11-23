@@ -6,11 +6,13 @@ import matplotlib.pyplot as plt
 
 # Load prediction results
 
-model = 'ConVNeXt'
+model = 'ResNet'
 
 files = {
     "Pretrained": f"./checkpoints/{model}/analyze/source_only_target_test.csv",
     "No Pretrained": f"./checkpoints/{model}/analyze/{model}_No_pretrained.csv",
+    "DANN": f"./checkpoints/{model}/analyze/{model}_DANN.csv",
+    "DANN_TTA": f"./checkpoints/{model}/analyze/{model}_BN.csv",
 } 
 
 data = {}
