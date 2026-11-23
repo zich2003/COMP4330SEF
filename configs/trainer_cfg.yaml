@@ -5,3 +5,12 @@ oracle:
 bn:
   name: 'bn'
   params: {}
+
+eata:
+  name: 'eata'
+  params: {}
+
+tent:
+  name: 'tent'
+  params:
+    lr: 0.0001

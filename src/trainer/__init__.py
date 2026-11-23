@@ -1,6 +1,7 @@
 
 from .trainer_orcl import OracleTrainer
 from .trainer_bn import BNTrainer
+from .eata import EATATrainer
 
 def build_trainer(model, criterion, optimizer, scheduler, cfg):
     """
@@ -23,6 +24,13 @@ def build_trainer(model, criterion, optimizer, scheduler, cfg):
                 model=model
             )
         
+        case 'eata':
+            return EATATrainer(model=model)
+
+        case 'tent':
+            from .tent import TENTTrainer
+            return TENTTrainer(model=model)
+
         case 'adversial':
             pass
         

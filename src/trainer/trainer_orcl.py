@@ -161,6 +161,9 @@ class OracleTrainer:
                                    
             print('===================== Successfully Loaded Pretrained Weight =========================')
         
+        else:
+            print("No Pretrained Weight found, randomly initialize weights")
+        
         best_model_weight = copy.deepcopy(self.model.state_dict())
         best_auc = 0.0
         patient = 5
