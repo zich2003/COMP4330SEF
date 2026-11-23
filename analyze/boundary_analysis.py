@@ -9,11 +9,11 @@ import matplotlib.pyplot as plt
 model = 'ResNet'
 
 files = {
-    "Source-only Target": f"./checkpoints/{model}/analyze/source_only_target_test.csv",
-    "Source-only Source": f"./checkpoints/{model}/analyze/source_only_source_test.csv"
+    "Pretrained": f"./checkpoints/{model}/analyze/source_only_target_test.csv",
+    "No Pretrained": f"./checkpoints/{model}/analyze/{model}_No_pretrained.csv",
+    "DANN": f"./checkpoints/{model}/analyze/{model}_DANN.csv",
+    "DANN_TTA": f"./checkpoints/{model}/analyze/{model}_BN.csv",
 } 
-
-
 
 data = {}
 
@@ -49,7 +49,7 @@ ax.set_ylim(0, 1.05)
 ax.grid(alpha=0.3)
 ax.legend()
 plt.tight_layout()
-plt.savefig("recall_threshold.png", dpi=300)
+plt.savefig(f"./checkpoints/{model}/analyze/img/recall_threshold.png", dpi=300)
 plt.show()
 
 
@@ -111,5 +111,5 @@ axes[0].set_ylabel("Fraction of Samples per Bin")
 
 fig.suptitle("Predicted Probability Distribution", fontsize=14)
 plt.tight_layout()
-plt.savefig("./analyze/img/probability_distribution.png", dpi=300)
+plt.savefig(f"./checkpoints/{model}/analyze/img//probability_distribution.png", dpi=300)
 plt.show()

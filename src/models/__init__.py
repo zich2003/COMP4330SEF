@@ -7,7 +7,10 @@ import copy
 def build_model(cfg:dict):
     cfg = copy.deepcopy(cfg)
     
-    model_name = cfg.get('name')
+    model_name:str = cfg.get('name') or 'resnet'
+    
+    model_name = model_name.lower()
+    
     model_config = cfg.get('model_cfg')
     
     match model_name:
