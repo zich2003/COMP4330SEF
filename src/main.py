@@ -84,7 +84,7 @@ def main():
         
     cfg['dataset'] = cfg_dataset.get(args.dataset)
 
-    
+    print(cfg['dataset'])
     cfg['data_loaders']['name'] = cfg['dataset']['name']
     cfg['data_loaders']['root_dir'] = cfg['dataset']['root_dir']
     cfg['data_loaders']['task_names'] = cfg['dataset']['task_names']
