@@ -1,8 +1,12 @@
+EPOCHS="${EPOCHS:-5}"
+MODEL="ResNet"
+EXPT="BN"
+
 python src/main.py \
     --dataset 'adv' \
-    --model 'resnet' \
+    --model "${MODEL}" \
     --critersion 'MaskedBCEWithLogitsLoss' \
-    --trainer 'bn' \
+    --trainer "bn" \
     --epochs 5 \
-    --expt 'dann_tta_bn' \
-    --pretrained_path './checkpoints/ResNet/weights/ResNet_dann.pth'
+    --expt "${MODEL}_tta_bn" \
+    --pretrained_path "./checkpoints/${MODEL}/weights/${MODEL}_sur_only.pth"

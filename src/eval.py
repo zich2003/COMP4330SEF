@@ -120,14 +120,17 @@ def run_evaluate(cfg):
         'labels': val_targets
     }
     
+    model_name = cfg.get('model').get('name')
+    
     df = pd.DataFrame(result_df)
-    output_dir = './checkpoints/eval_results'
+    output_dir = f'./checkpoints/analyze/{model_name}'
     f_name = cfg.get('experiment_name')
     
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
     
     df.to_csv(f'{output_dir}/{f_name}.csv')
+    
     
     return test_auc
 
@@ -175,8 +178,11 @@ def main():
 
    
     cfg['task_names'] = ['Normal', 'Pneumonia']
+
+    model_name_lower = (args.model).lower()
+    cfg['model'] = cfg_model.get(model_name_lower) or {}
+    cfg['model']['name'] = args.model
     
-    cfg['model'] = cfg_model.get(args.model)
     cfg['pretrained_path'] = args.pretrained_path
     cfg['experiment_name'] = args.experiment_name
     
