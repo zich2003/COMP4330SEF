@@ -2,12 +2,12 @@
 set -e
 
 EPOCHS="${EPOCHS:-15}"
-MODEL="DenseNet"
+MODEL="ConvNeXt"
 EXPT="dann"
 
 python src/main.py \
     --dataset 'adv' \
-    --model "$MODEL" \
+    --model "${MODEL}" \
     --epochs "${EPOCHS}" \
     --critersion 'MaskedBCEWithLogitsLoss' \
     --trainer 'adversial' \

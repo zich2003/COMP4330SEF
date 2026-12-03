@@ -123,7 +123,7 @@ def run_evaluate(cfg):
     model_name = cfg.get('model').get('name')
     
     df = pd.DataFrame(result_df)
-    output_dir = f'./checkpoints/analyze/{model_name}'
+    output_dir = f'./checkpoints/{model_name}/analyze'
     f_name = cfg.get('experiment_name')
     
     if not os.path.exists(output_dir):
