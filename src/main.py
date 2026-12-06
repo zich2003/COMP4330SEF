@@ -105,6 +105,7 @@ def main():
     cfg['trainer']['params']['task_names'] = cfg['dataset']['task_names']
     cfg['trainer']['params']['num_epochs'] = args.epochs
     cfg['trainer']['params']['pretrained_path'] = args.pretrained_path
+    cfg['trainer']['params']['expt'] = args.pretrained_path
     
     cfg['scheduler']['params']['T_max'] = cfg['trainer']['params']['num_epochs']
     

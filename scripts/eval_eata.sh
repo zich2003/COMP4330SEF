@@ -1,5 +1,9 @@
+EPOCHS="${EPOCHS:-5}"
+MODEL="DenseNet" # ResNet
+EXPT="EATA"
+
 python src/eval.py \
     --dataset chest_xray \
-    --model densenet \
-    --pretrained_path ./checkpoints/DenseNet/weights/eata_model.pth \
-    --experiment_name DenseNet_eata \
+    --model "${MODEL}" \
+    --pretrained_path "./checkpoints/${MODEL}/weights/${EXPT}_${MODEL}.pth" \
+    --experiment_name "${MODEL}_eata" \

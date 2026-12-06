@@ -36,19 +36,15 @@ class BNTrainer:
 
         os.makedirs(self.save_dir, exist_ok=True)
 
-    # ==================================================
-    # 1. BN Adaptation
-    # ==================================================
 
     def adapt(self, target_loader):
 
         self.model.eval()
 
-        # Freeze all parameters
+
         for param in self.model.parameters():
             param.requires_grad = False
 
-        # Update BN running statistics only
         for module in self.model.modules():
             if isinstance(module, nn.BatchNorm2d):
                 module.train()
@@ -92,7 +88,6 @@ class BNTrainer:
                 else:
                     logits = outputs
 
-                # Single-logit or two-logit output
                 if logits.shape[1] == 1:
                     probs = torch.sigmoid(logits).squeeze(1)
                 else:
@@ -162,14 +157,12 @@ class BNTrainer:
         tgt_train_loader = data_loaders['train']['tgt']
         tgt_val_loader = data_loaders['val']['tgt']
 
-        # Load pretrained Source Model
         state_dict = torch.load(
             cfg.get('pretrained_path'),
             map_location=self.device,
             weights_only=True
         )
 
-        # Load the same weights into both models
         self.source_model.load_state_dict(
             state_dict,
             strict=True
@@ -180,30 +173,28 @@ class BNTrainer:
             strict=True
         )
 
-        # Before adaptation
         before_metrics, before_probs = self.evaluate(
             self.source_model,
             tgt_val_loader,
             stage="Before BN Adaptation"
         )
 
-        # Adapt using unlabeled target data
         self.adapt(
             target_loader=tgt_train_loader
         )
 
-        # After adaptation
         after_metrics, after_probs = self.evaluate(
             self.model,
             tgt_val_loader,
             stage="After BN Adaptation"
         )
 
-        # Save adapted model
         save_path = None
 
+        expt = cfg.get('expt_name')
+        
         if save:
-            save_path = self.save_model()
+            save_path = self.save_model(filename=f'{expt}.pth')
 
         return {
             "before": before_metrics,

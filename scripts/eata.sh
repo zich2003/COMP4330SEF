@@ -1,17 +1,15 @@
-python src/main.py \
-    --dataset 'adv' \
-    --model 'resnet' \
-    --critersion 'MaskedBCEWithLogitsLoss' \
-    --trainer 'eata' \
-    --epochs 1 \
-    --expt 'tta_eata' \
-    --pretrained_path './checkpoints/ResNet/weights/ResNet_sur_only.pth'
+EPOCHS="${EPOCHS:-5}"
+MODEL="DenseNet" # ResNet
+EXPT="EATA"
+
+
+echo "===> Training EATA (No UDA)... <==="
 
 python src/main.py \
     --dataset 'adv' \
-    --model 'densenet' \
+    --model "${MODEL}" \
     --critersion 'MaskedBCEWithLogitsLoss' \
     --trainer 'eata' \
     --epochs 1 \
-    --expt 'tta_eata' \
-    --pretrained_path './checkpoints/DenseNet/weights/DenseNet_sur_only.pth'
+    --expt "${EXPT}_${MODEL}" \
+    --pretrained_path "./checkpoints/${MODEL}/weights/${MODEL}_sur_only.pth"

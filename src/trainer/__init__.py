@@ -3,13 +3,11 @@ from .trainer_orcl import OracleTrainer
 from .trainer_bn import BNTrainer
 from .trainer_adv import ADVTrainer
 
-from .eata import EATATrainer
-from .tent import TENTTrainer
+from .trainer_eata import EATATrainer
+from .trainer_tent import TENTTrainer
 
 def build_trainer(model, criterion, optimizer, scheduler, cfg):
-    """
-    根据配置文件动态构建并实例化 Trainer 对象
-    """
+    
     name = cfg.get('name', 'oracle')
 
     match name:
